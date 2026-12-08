@@ -4,6 +4,7 @@ import { formatDayMonthYear } from "@/utils/format";
 import { Mail } from "lucide-react";
 import { SectionDivider } from "../section-divider";
 import { FooterCredit } from "./footer-credit";
+import { ShareDialog } from "./share-dialog";
 // import { FriendsList } from "./friends-list";
 // import { VisitorCount } from "./visitor-count";
 
@@ -31,6 +32,7 @@ export function Footer() {
             <a href={`mailto:${PROFILE.email}`} aria-label="Email" className="btn-chunky rounded-xl border p-3">
               <Mail size={22} />
             </a>
+            <ShareDialog />
           </div>
         </div>
       </div>

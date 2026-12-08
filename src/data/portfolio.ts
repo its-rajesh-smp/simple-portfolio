@@ -82,6 +82,27 @@ export const RESUME = {
   url: "https://drive.google.com/file/d/1qXOszzc1NM4-mGHXEAAu7n370awg5RiG/view",
 } as const;
 
+/** Portfolio link tagged with `?utm_source=` (blank source → plain URL). */
+export const sharePortfolioUrl = (utmSource: string) => {
+  const source = utmSource.trim().replace(/\s+/g, "-");
+  return source ? `${PROFILE.url}/?${new URLSearchParams({ utm_source: source })}` : PROFILE.url;
+};
+
+/** Referral cover email shown in the Shift+S+D share dialog. */
+export const referralEmail = ({ name, company, portfolioUrl }: { name: string; company: string; portfolioUrl: string }) =>
+  `Hi ${name.trim() || "there"},
+
+I'm really interested in joining ${company.trim() || "your company"} and would love to apply.
+I have around ${PROFILE.yearsOfExperience} years of experience in Full Stack and AI agent development.
+
+Would you be open to referring me?
+
+Here is my resume:
+${RESUME.url}
+
+Here is my portfolio:
+${portfolioUrl}`;
+
 /** Paragraphs under the hero tagline; **phrases** render bold. */
 export const HERO_ABOUT = [
   `Currently working as a **software engineer** at **OceanFriends.ai**, shipping **AI-driven products**, designing **systems**, and managing **infrastructure and deployments** with around **${PROFILE.yearsOfExperience} years of experience** building **production systems**.`,

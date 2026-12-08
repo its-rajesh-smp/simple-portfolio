@@ -8,55 +8,15 @@ function getAudioContext() {
   return context;
 }
 
-/** Short filtered-noise burst — the physical "click" of a switch. */
-function playClick(audio: AudioContext, at: number, volume: number) {
-  const length = Math.floor(audio.sampleRate * 0.03);
-  const buffer = audio.createBuffer(1, length, audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
+let themeToggleAudio: HTMLAudioElement | null = null;
 
-  const source = audio.createBufferSource();
-  source.buffer = buffer;
-  const filter = audio.createBiquadFilter();
-  filter.type = "highpass";
-  filter.frequency.value = 1800;
-  const gain = audio.createGain();
-  gain.gain.value = volume;
-
-  source.connect(filter).connect(gain).connect(audio.destination);
-  source.start(at);
-}
-
-/** Soft bell-like note with a quick attack and gentle decay. */
-function playNote(audio: AudioContext, frequency: number, at: number, volume: number) {
-  const oscillator = audio.createOscillator();
-  oscillator.type = "triangle";
-  oscillator.frequency.value = frequency;
-
-  const gain = audio.createGain();
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(volume, at + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
-
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(at);
-  oscillator.stop(at + 0.4);
-}
-
-const NOTES = {
-  // Rising major third for sunrise, falling for nightfall.
-  light: [659.25, 987.77], // E5 → B5
-  dark: [987.77, 523.25], // B5 → C5
-};
-
-/** Switch click + a two-note chime that rises (light) or falls (dark). */
-export function playThemeToggleSound(theme: "light" | "dark") {
-  const audio = getAudioContext();
-  if (!audio) return;
-
-  const now = audio.currentTime;
-  playClick(audio, now, 0.35);
-  NOTES[theme].forEach((frequency, index) => playNote(audio, frequency, now + 0.04 + index * 0.09, 0.12));
+/** Plays public/onboarding-heartbeat.mp3 on the day/night toggle; restarts it if clicked again mid-play. */
+export function playThemeToggleSound() {
+  if (typeof window === "undefined") return;
+  themeToggleAudio ??= new Audio("/onboarding-heartbeat.mp3");
+  themeToggleAudio.currentTime = 0;
+  // Autoplay rules or a missing file shouldn't break the toggle.
+  themeToggleAudio.play().catch(() => {});
 }
 
 /**

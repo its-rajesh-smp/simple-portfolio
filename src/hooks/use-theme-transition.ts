@@ -26,7 +26,7 @@ export function useThemeTransition() {
   const toggleTheme = useCallback(
     (event: MouseEvent<HTMLElement>) => {
       const next = resolvedTheme === "dark" ? "light" : "dark";
-      playThemeToggleSound(next);
+      playThemeToggleSound();
 
       if (!document.startViewTransition || prefersReducedMotion() || isTouchDevice()) {
         setTheme(next);
