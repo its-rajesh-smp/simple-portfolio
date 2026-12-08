@@ -79,7 +79,7 @@ export const PROFILE = {
 
 export const RESUME = {
   /** Google Drive share link — the Resume nav tab, hero button and /resume redirect all open this. */
-  url: "https://drive.google.com/drive/folders/1fPOYCJ1ZkfHCWeW1OdxzXnuhkbguE8sC",
+  url: "https://drive.google.com/file/d/1qXOszzc1NM4-mGHXEAAu7n370awg5RiG/view",
 } as const;
 
 /** Paragraphs under the hero tagline; **phrases** render bold. */
