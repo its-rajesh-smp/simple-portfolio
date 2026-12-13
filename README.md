@@ -70,4 +70,4 @@ scripts/        one-off asset generators (hero sky, pixel hero GIFs)
 
 ## Hidden extras
 
-- **Shift + S + D** opens a referral-email dialog: enter a recipient, company and UTM source, then copy a tagged portfolio link (`?utm_source=...`) and a ready-to-send cover email. It has no visible button and adds nothing to the page HTML.
+- **Shift + S + D** opens a referral email dialog: enter a recipient, company and UTM source, then copy a tagged portfolio link (`?utm_source=...`) and a ready-to-send cover email. It has no visible button and adds nothing to the page HTML.
