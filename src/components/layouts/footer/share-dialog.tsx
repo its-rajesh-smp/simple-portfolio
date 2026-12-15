@@ -10,7 +10,7 @@ const isTypingTarget = (target: EventTarget | null) =>
 
 /**
  * Hidden referral-email dialog (no visible trigger, nothing in the SSR HTML beyond an empty <dialog>):
- * hold Shift+S+D to open it, then copy a UTM-tagged portfolio link and the cover email.
+ * Press Ctrl+Shift+K or hold Shift+S+D to open it and copy the link and cover email.
  */
 export function ShareDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -31,13 +31,14 @@ export function ShareDialog() {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  // Shift + S + D (held together) opens the dialog.
+  // Also support a shortcut that only needs one letter key at a time.
   useEffect(() => {
     const pressed = new Set<string>();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || event.repeat || event.altKey || event.metaKey) return;
       pressed.add(event.code);
-      if (event.shiftKey && pressed.has("KeyS") && pressed.has("KeyD")) {
+      const shortcut = event.ctrlKey ? event.code === "KeyK" : pressed.has("KeyS") && pressed.has("KeyD");
+      if (event.shiftKey && shortcut) {
         event.preventDefault();
         pressed.clear();
         setOpen(true);
