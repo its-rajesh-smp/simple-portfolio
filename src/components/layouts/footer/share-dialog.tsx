@@ -1,9 +1,12 @@
 "use client";
 
-import { referralEmail, sharePortfolioUrl } from "@/data/portfolio";
+import { defaultLinkTemplate, defaultTemplate, renderReferral } from "@/data/portfolio";
 import { track } from "@/lib/analytics";
 import { Check, Copy, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+
+const linkKey = "portfolio.referralLink.v1";
+const templateKey = "portfolio.referralTemplate.v1";
 
 const isTypingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
@@ -15,14 +18,26 @@ const isTypingTarget = (target: EventTarget | null) =>
 export function ShareDialog() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const [utmSource, setUtmSource] = useState("");
-  const [name, setName] = useState("");
-  const [company, setCompany] = useState("");
-
-  const portfolioUrl = sharePortfolioUrl(utmSource);
+  const [inputs, setInputs] = useState(new Map<string, string>());
+  const [link, setLink] = useState(defaultLinkTemplate);
   // Hand edits to the email win over the template until "Reset to template".
   const [emailDraft, setEmailDraft] = useState<string | null>(null);
-  const email = emailDraft ?? referralEmail({ name, company, portfolioUrl });
+  const [template, setTemplate] = useState(defaultTemplate);
+  const [status, setStatus] = useState("");
+  const { fields, portfolioUrl, utmSource, email: preview } = renderReferral(template, link, inputs);
+  const email = emailDraft ?? preview;
+
+  function updateTemplate(value: string, url = link) {
+    setTemplate(value);
+    setLink(url);
+    try {
+      localStorage.setItem(templateKey, value);
+      localStorage.setItem(linkKey, url);
+      setStatus("Saved in this browser");
+    } catch {
+      setStatus("Storage unavailable. Changes are temporary.");
+    }
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -41,6 +56,14 @@ export function ShareDialog() {
       if (event.shiftKey && shortcut) {
         event.preventDefault();
         pressed.clear();
+        if (dialogRef.current?.open) return;
+        try {
+          setLink(localStorage.getItem(linkKey) ?? defaultLinkTemplate);
+          setTemplate(localStorage.getItem(templateKey) ?? defaultTemplate);
+          setStatus("");
+        } catch {
+          setStatus("Storage unavailable. Changes are temporary.");
+        }
         setOpen(true);
       }
     };
@@ -74,10 +97,16 @@ export function ShareDialog() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Recipient name" value={name} onChange={setName} placeholder="Shreeya" autoFocus />
-            <Field label="Company (optional)" value={company} onChange={setCompany} placeholder="your company" />
+            {fields.map((key, index) => (
+              <Field
+                key={key}
+                label={key}
+                value={inputs.get(key) ?? ""}
+                onChange={(value) => setInputs((previous) => new Map(previous).set(key, value))}
+                autoFocus={index === 0}
+              />
+            ))}
           </div>
-          <Field label="UTM source" value={utmSource} onChange={setUtmSource} placeholder="e.g. linkedin, Swayam-Yadav" />
 
           <div className="flex items-center gap-2">
             <code className="bg-surface-subtle border-line text-content-secondary min-w-0 flex-1 truncate rounded-md border px-2.5 py-2 text-xs">{portfolioUrl}</code>
@@ -86,6 +115,36 @@ export function ShareDialog() {
             </CopyButton>
           </div>
 
+          <details className="border-line rounded-lg border p-3 text-xs">
+            <summary className="cursor-pointer font-medium">Edit reusable template</summary>
+            <p className="text-content-muted my-2 leading-5">
+              Type {"{{role}}"} or any variable using letters, numbers, underscores or hyphens in either template to create a field. Both templates save automatically in this browser.
+            </p>
+            <Field label="Portfolio link template" value={link} onChange={(value) => updateTemplate(template, value)} />
+            <p className="mt-3 leading-5">Email template ? automatic values</p>
+            <code className="block leading-5">{"{{years}} {{resumeUrl}} {{portfolioUrl}} {{utmSource}}"}</code>
+            <textarea
+              aria-label="Reusable referral template"
+              value={template}
+              onChange={(event) => updateTemplate(event.target.value)}
+              rows={10}
+              className="bg-surface-subtle border-line-strong my-2 w-full resize-y rounded-md border p-3 leading-relaxed"
+            />
+            <div className="flex items-center justify-between gap-2">
+              <span role="status">{status}</span>
+              <button
+                type="button"
+                className="shrink-0 underline"
+                onClick={() => {
+                  if (window.confirm("Restore both default templates?")) updateTemplate(defaultTemplate, defaultLinkTemplate);
+                }}
+              >
+                Restore default
+              </button>
+            </div>
+          </details>
+
+          <span className="text-xs font-medium">Email preview (edits here apply only to this draft)</span>
           <textarea
             value={email}
             onChange={(event) => setEmailDraft(event.target.value)}
@@ -95,7 +154,7 @@ export function ShareDialog() {
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-content-muted text-xs">
-              {emailDraft !== null && "Edited — name, company and UTM changes no longer update the email."}
+              {emailDraft !== null && "Edited — reset to see template and field changes."}
             </span>
             <div className="flex gap-2">
               {emailDraft !== null && (
@@ -130,7 +189,7 @@ function Field({
   autoFocus?: boolean;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-xs">
+    <label className="flex min-w-0 flex-col gap-1.5 text-xs wrap-anywhere">
       <span className="text-content-secondary">{label}</span>
       <input
         value={value}

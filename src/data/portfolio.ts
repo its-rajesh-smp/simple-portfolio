@@ -82,26 +82,59 @@ export const RESUME = {
   url: "https://drive.google.com/file/d/1qXOszzc1NM4-mGHXEAAu7n370awg5RiG/view",
 } as const;
 
-/** Portfolio link tagged with `?utm_source=` (blank source → plain URL). */
-export const sharePortfolioUrl = (utmSource: string) => {
-  const source = utmSource.trim().replace(/\s+/g, "-");
-  return source ? `${PROFILE.url}/?${new URLSearchParams({ utm_source: source })}` : PROFILE.url;
-};
+export const defaultLinkTemplate = `${PROFILE.url}/?utm_source={{name}}`;
 
-/** Referral cover email shown in the Shift+S+D share dialog. */
-export const referralEmail = ({ name, company, portfolioUrl }: { name: string; company: string; portfolioUrl: string }) =>
-  `Hi ${name.trim() || "there"},
+export const defaultTemplate = `Hi {{name}},
 
-I'm really interested in joining ${company.trim() || "your company"} and would love to apply.
-I have around ${PROFILE.yearsOfExperience} years of experience in Full Stack and AI agent development.
+I came across {{company}} and I'm really interested in exploring opportunities with your team.
 
-Would you be open to referring me?
+I have around {{years}} years of experience in Full Stack Development, working primarily with React, Node.js, and building AI-powered applications and agents.
 
-Here is my resume:
-${RESUME.url}
+Would you be open to referring me if there's a suitable opportunity? I'm available to join immediately.
 
-Here is my portfolio:
-${portfolioUrl}`;
+Here are my details:
+
+Resume: {{resumeUrl}}
+
+Portfolio: {{portfolioUrl}}
+
+Thanks for your time!
+
+Best,
+Rajesh`;
+
+const variablePattern = /{{\s*([\w-]+)\s*}}/g;
+
+export function renderReferral(template: string, link: string, inputs: Map<string, string>) {
+  const values = new Map([
+    ["years", String(PROFILE.yearsOfExperience)],
+    ["resumeUrl", RESUME.url],
+    ["portfolioUrl", ""],
+    ["utmSource", ""],
+  ]);
+  const fields = new Set<string>();
+  for (const match of (template + "\n" + link).matchAll(variablePattern)) {
+    if (!values.has(match[1])) fields.add(match[1]);
+  }
+  for (const key of fields) values.set(key, inputs.get(key)?.trim() ?? "");
+  values.set("utmSource", values.get("name") ?? "");
+
+  function render(text: string) {
+    return text.replace(variablePattern, (token, key: string, offset: number) => {
+      const value = values.get(key) ?? "";
+      if (/[?&][^\s?&=#]+=[^\s&#]*$/.test(text.slice(0, offset))) {
+        return encodeURIComponent(value);
+      }
+      return value || (key === "name" ? "there" : key === "company" ? "your company" : "");
+    });
+  }
+
+  const portfolioUrl = render(link).replace(/\/?\?utm_source=$/, "");
+  values.set("portfolioUrl", portfolioUrl);
+  const utmSource = new URLSearchParams(portfolioUrl.split("?")[1]?.split("#")[0]).get("utm_source") ?? "";
+  values.set("utmSource", utmSource);
+  return { fields: [...fields], portfolioUrl, utmSource, email: render(template) };
+}
 
 /** Paragraphs under the hero tagline; **phrases** render bold. */
 export const HERO_ABOUT = [
